@@ -1,7 +1,12 @@
 package com.shalom.negocio.entity;
 
 import jakarta.persistence.*;
+
+import java.time.LocalDate;
 import java.time.LocalTime;
+
+import org.hibernate.annotations.CreationTimestamp;
+
 import com.shalom.negocio.enums.Rol;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -46,6 +51,7 @@ public class Usuario {
     @Column(nullable = false)
     private Rol rol;
 
-    @Column(name = "fecha_registro", nullable = false)
-    private LocalTime fechaRegistro;
+    @CreationTimestamp
+    @Column(name = "fecha_registro", nullable = false, updatable = false)
+    private LocalDate fechaRegistro;
 }
