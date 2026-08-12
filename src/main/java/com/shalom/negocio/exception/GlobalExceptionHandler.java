@@ -71,4 +71,20 @@ public class GlobalExceptionHandler {
                 .status(HttpStatus.BAD_REQUEST)
                 .body(ex.getMessage());
     }
+
+    // Manejar fechas de descanso inválidas
+    @ExceptionHandler(FechaDescansoInvalidaException.class)
+    public ResponseEntity<String> manejarFechaDescansoInvalida(FechaDescansoInvalidaException ex) {
+
+        // Devolver código 400 porque las fechas enviadas son inválidas
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ex.getMessage());
+    }
+
+    // Manejar períodos de descanso que se cruzan
+    @ExceptionHandler(DiaDescansoNoDisponibleException.class)
+    public ResponseEntity<String> manejarDiaDescansoNoDisponible(DiaDescansoNoDisponibleException ex) {
+
+        // Devolver código 409 porque existe un conflicto con otro período
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(ex.getMessage());
+    }
 }

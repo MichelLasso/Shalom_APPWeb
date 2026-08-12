@@ -38,7 +38,7 @@ Se utilizan DTOs (`UsuarioRequest` y `UsuarioResponse`) para controlar los datos
 ### ✅ Estado del módulo
 
 
-Módulo de Usuario: ✅ COMPLETADO
+*Módulo de Usuario: ✅ COMPLETADO 🎉*
 #
 ## 💅 Gestión de Servicios
 
@@ -118,7 +118,7 @@ Estado del módulo
 ```
 
 ### ✅ Estado del módulo
-Módulo de Servicios: ✅ COMPLETADO
+*Módulo de Servicios: ✅ COMPLETADO 🎉*
 #
 ## ⚙️ Módulo de Configuración
 
@@ -231,7 +231,7 @@ Disponibilidad de horarios ->
 Agendamiento de citas
 ``
 ### ✅ Estado del módulo
-Módulo de Configuración: ✅ COMPLETADO
+*Módulo de Configuración: ✅ COMPLETADO 🎉*
 
 #
 ## 🕐 Gestión de Horarios
@@ -430,4 +430,120 @@ Resultado: 17/17 pruebas correctas ✅
 
 ### ✅ Estado del módulo
 
-Módulo de Horarios — COMPLETADO 
+*Módulo de Horarios — COMPLETADO 🎉*
+
+#
+## 🏖️ Módulo de Días de Descanso
+
+El módulo de **Días de Descanso** permite al dueño del salón registrar y administrar los períodos en los que el establecimiento no estará disponible para atender citas.
+
+El sistema permite registrar tanto días individuales como períodos de varios días, además de consultar, actualizar y eliminar los períodos registrados.
+
+---
+
+### 📌 Entidad `DiaDescanso`
+
+| Campo | Tipo | Descripción |
+|---|---|---|
+| `id` | `Integer` | Identificador único del período de descanso |
+| `fechaInicio` | `LocalDate` | Fecha en la que comienza el período de descanso |
+| `fechaFin` | `LocalDate` | Fecha en la que termina el período de descanso |
+| `motivo` | `String` | Motivo del período de descanso, opcional |
+
+
+### Endpoints
+
+| Método | Endpoint | Función | Código HTTP |
+|---|---|---|---:|
+| `POST` | `/dia-descanso` | Crear un nuevo período de descanso | `200 OK` |
+| `GET` | `/dia-descanso` | Obtener todos los períodos de descanso | `200 OK` |
+| `GET` | `/dia-descanso/{id}` | Obtener un período de descanso por ID | `200 OK` / `404 Not Found` |
+| `PUT` | `/dia-descanso/{id}` | Actualizar un período de descanso | `200 OK` / `404 Not Found` / `409 Conflict` |
+| `DELETE` | `/dia-descanso/{id}` | Eliminar un período de descanso | `204 No Content` / `404 Not Found` |
+
+
+### Validaciones y reglas de negocio
+
+**1.Validación de fechas**
+
+La fecha de inicio debe ser anterior o igual a la fecha de finalización.
+
+**Válido:**
+
+```text
+20/08/2026 → 20/08/2026
+24/08/2026 → 26/08/2026
+```
+
+**No válido:**
+```text
+26/08/2026 → 24/08/2026
+```
+**2. Validación de períodos solapados**
+
+No se permiten períodos de descanso que se crucen con otro período existente.
+
+*No permitido:*
+```text
+Período existente:
+24/08 → 26/08
+```
+```text
+Nuevo período:
+25/08 → 28/08
+```
+*Permitido:*
+```text
+Período existente:
+24/08 → 26/08
+```
+
+```text
+Nuevo período:
+27/08 → 30/08
+```
+**3. Actualización**
+
+Al actualizar un período de descanso, la validación excluye el registro actual mediante su ID.
+
+Esto evita que el sistema considere el propio período como un conflicto.
+
+**4. Motivo opcional**
+
+El motivo no es obligatorio y puede omitirse al crear o actualizar un período de descanso.
+
+El campo admite un máximo de 200 caracteres.
+
+### ⚠️ Manejo de errores
+
+| Excepción | Situación | Código HTTP | Respuesta |
+|---|---|---:|---|
+| `FechaDescansoInvalidaException` | La fecha de inicio es posterior a la fecha final | `400 Bad Request` | `La fecha de inicio debe ser anterior o igual a la fecha de finalización` |
+| `DiaDescansoNoDisponibleException` | El período se cruza con otro período existente | `409 Conflict` | `El período de descanso se cruza con otro período existente` |
+| `RecursoNoEncontradoException` | El ID del período de descanso no existe | `404 Not Found` | `El período de descanso con ID X no existe` |
+| `MethodArgumentNotValidException` | Los datos enviados no cumplen las validaciones del DTO | `400 Bad Request` | Mensaje correspondiente al campo inválido |
+
+### Pruebas realizadas
+
+Se realizaron 13 pruebas funcionales, todas con resultado correcto:
+
+* ✅ Crear un descanso de un solo día.
+* ✅ Crear un período de varios días.
+* ✅ Crear un descanso sin motivo.
+* ✅ Validar fechas invertidas.
+* ✅ Detectar solapamiento completo.
+* ✅ Detectar solapamiento parcial.
+* ✅ Permitir períodos independientes.
+* ✅ Listar todos los períodos.
+* ✅ Obtener un período por ID.
+* ✅ Manejar ID inexistente.
+* ✅ Actualizar un período.
+* ✅ Validar solapamiento durante actualización.
+* ✅ Eliminar un período.
+
+13/13 pruebas correctas ✅
+
+
+### ✅ Estado del módulo
+
+*Módulo de Días de Descanso — COMPLETADO 🎉*
