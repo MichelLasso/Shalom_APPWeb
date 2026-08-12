@@ -35,8 +35,11 @@ Se utilizan DTOs (`UsuarioRequest` y `UsuarioResponse`) para controlar los datos
 - `400 Bad Request` → Datos inválidos.
 - `404 Not Found` → Usuario no encontrado.
 - `409 Conflict` → Correo ya registrado.
+### ✅ Estado del módulo
+
 
 Módulo de Usuario: ✅ COMPLETADO
+#
 ## 💅 Gestión de Servicios
 
 Módulo encargado de administrar los servicios ofrecidos por el salón, incluyendo su información, disponibilidad y estado dentro del sistema.
@@ -113,8 +116,10 @@ Los servicios que no existen generan una respuesta:
 404 Not Found → Servicio no encontrado.
 Estado del módulo
 ```
-Módulo de Servicios: ✅ COMPLETADO
 
+### ✅ Estado del módulo
+Módulo de Servicios: ✅ COMPLETADO
+#
 ## ⚙️ Módulo de Configuración
 
 El módulo de configuración permite administrar las reglas generales del salón de belleza. Debido a que el sistema está diseñado para manejar un único establecimiento, existe una sola configuración general que puede ser creada y posteriormente actualizada.
@@ -196,7 +201,7 @@ Las solicitudes que incumplen estas reglas generan una respuesta:
 ```http
 400 Bad Request
 ```
-### Manejo de errores
+### ⚠️ Manejo de errores
 
 Los errores son gestionados mediante el sistema global de excepciones del proyecto.
 
@@ -225,5 +230,204 @@ Duración entre citas ->
 Disponibilidad de horarios ->
 Agendamiento de citas
 ``
-
+### ✅ Estado del módulo
 Módulo de Configuración: ✅ COMPLETADO
+
+#
+## 🕐 Gestión de Horarios
+
+El módulo de Horarios permite al dueño del salón administrar los períodos en los que el establecimiento se encuentra disponible para atender citas.
+
+Cada horario está asociado a un día de la semana y contiene una hora de inicio y una hora de finalización. También cuenta con un estado de disponibilidad que permite activar o desactivar un horario sin eliminarlo de la base de datos.
+
+El módulo está preparado para manejar diferentes períodos dentro de un mismo día, por ejemplo:
+```
+Lunes
+08:00 → 12:00
+14:00 → 18:00
+```
+Esto permite que el salón tenga horarios separados para la mañana y la tarde.
+
+### Entidad Horario
+
+La entidad contiene los siguientes atributos:
+
+| Campo | Tipo | Descripción |
+|---|---|---|
+| `id` | `Integer` | Identificador único del horario |
+| `diaSemana` | `DiaSemana` | Día de la semana en el que aplica el horario |
+| `horaInicio` | `LocalTime` | Hora en la que comienza el período de atención |
+| `horaFin` | `LocalTime` | Hora en la que termina el período de atención |
+| `activo` | `Boolean` | Indica si el horario está disponible para recibir citas |
+
+### Endpoints
+
+| Método | Endpoint | Función | Código HTTP |
+|---|---|---|---:|
+| `POST` | `/horario` | Crear un nuevo horario | `200 OK` |
+| `GET` | `/horario` | Obtener todos los horarios | `200 OK` |
+| `GET` | `/horario/{id}` | Obtener un horario por ID | `200 OK` / `404 Not Found` |
+| `PUT` | `/horario/{id}` | Actualizar un horario existente | `200 OK` / `404 Not Found` / `409 Conflict` |
+| `PATCH` | `/horario/{id}/estado` | Activar o desactivar un horario | `200 OK` / `404 Not Found` |
+
+**Crear horario**
+```http
+POST /horario
+```
+**Ejemplo:**
+```http
+{
+    "diaSemana": "LUNES",
+    "horaInicio": "08:00",
+    "horaFin": "12:00"
+}
+```
+**Respuesta:**
+```http
+{
+    "id": 1,
+    "diaSemana": "LUNES",
+    "horaInicio": "08:00:00",
+    "horaFin": "12:00:00",
+    "activo": true
+}
+```
+**Consultar todos los horarios**
+
+```http
+GET /horario
+```
+Permite obtener todos los horarios registrados.
+
+**Consultar un horario por ID**
+```http
+GET /horario/{id}
+```
+
+**Ejemplo:**
+
+```http
+GET /horario/1
+```
+Permite consultar un horario específico.
+
+**Actualizar un horario**
+
+```http
+PUT /horario/{id}
+```
+**Ejemplo:**
+
+```http
+{
+    "diaSemana": "LUNES",
+    "horaInicio": "07:00",
+    "horaFin": "11:00"
+}
+```
+
+El horario se actualiza manteniendo su mismo identificador.
+
+**Activar o desactivar un horario**
+
+```http
+PATCH /horario/{id}/estado
+```
+Este endpoint modifica únicamente el estado activo.
+
+**Por ejemplo:**
+```http
+true → false
+
+o:
+
+false → true
+```
+No se elimina el horario de la base de datos.
+
+### Validaciones y reglas de negocio
+
+El módulo cuenta con diferentes validaciones para evitar horarios incorrectos.
+
+**1. La hora de inicio debe ser anterior a la hora final**
+
+No se permite:
+```text
+15:00 → 10:00
+```
+ni:
+```text
+10:00 → 10:00
+```
+La hora inicial debe ser estrictamente menor que la hora final.
+
+**2. No se permiten horarios solapados**
+
+No se pueden registrar dos horarios activos que se crucen dentro del mismo día.
+
+**Por ejemplo:**
+```text
+08:00 → 12:00
+10:00 → 14:00 ❌
+```
+Sin embargo, sí se permiten períodos consecutivos:
+```text
+08:00 → 12:00
+12:00 → 14:00 ✅
+```
+También se permiten diferentes períodos durante el mismo día:
+
+```text
+08:00 → 12:00
+14:00 → 18:00
+```
+
+**3. Actualización sin detectar el mismo horario**
+
+Al actualizar un horario, la validación excluye el propio ID del registro que se está modificando.
+
+Esto permite actualizar un horario sin que sea considerado erróneamente como un solapamiento consigo mismo.
+
+**4. Activación y desactivación**
+
+Un horario puede desactivarse temporalmente sin eliminarse.
+
+Esto permite conservar el registro y volver a activarlo posteriormente.
+
+### ⚠️ Manejo de errores
+
+El módulo utiliza excepciones personalizadas y un **GlobalExceptionHandler** para devolver respuestas claras al cliente.
+
+
+| Excepción | Situación | Código HTTP | Respuesta |
+|---|---|---:|---|
+| `HoraHorarioInvalidaException` | La hora de inicio es igual o posterior a la hora final | `400 Bad Request` | `La hora de inicio debe ser anterior a la hora de finalización` |
+| `RecursoNoEncontradoException` | El ID del horario no existe | `404 Not Found` | `El horario con ID X no existe` |
+| `HorarioNoDisponibleException` | El horario se cruza con otro horario activo del mismo día | `409 Conflict` | `El horario ingresado se cruza con otro horario activo del mismo día` |
+
+### Pruebas realizadas
+
+Se realizaron 17 pruebas funcionales sobre el módulo:
+
+* ✅ Creación de horarios.
+* ✅ Creación de diferentes períodos en un mismo día.
+* ✅ Validación de hora inicial y final.
+* ✅ Detección de horarios completamente solapados.
+* ✅ Detección de horarios parcialmente solapados.
+* ✅ Permitir horarios consecutivos.
+* ✅ Consulta de todos los horarios.
+* ✅ Consulta por ID.
+* ✅ Manejo de ID inexistente.
+* ✅ Actualización de horarios.
+* ✅ Validación de actualización con horas inválidas.
+* ✅ Validación de solapamiento durante actualización.
+* ✅ Actualización del mismo horario sin falso solapamiento.
+* ✅ Desactivación de horarios.
+* ✅ Activación de horarios.
+* ✅ Manejo de ID inexistente al cambiar estado.
+
+Resultado: 17/17 pruebas correctas ✅
+
+### ✅ Estado del módulo
+
+Módulo de Horarios — COMPLETADO 

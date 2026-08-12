@@ -1,6 +1,5 @@
 package com.shalom.negocio.entity;
 
-import java.time.LocalDate;
 import java.time.LocalTime;
 
 import com.shalom.negocio.enums.DiaSemana;

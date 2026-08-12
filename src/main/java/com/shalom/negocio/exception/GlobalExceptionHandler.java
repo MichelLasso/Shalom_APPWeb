@@ -52,4 +52,23 @@ public class GlobalExceptionHandler {
                 .status(HttpStatus.CONFLICT)
                 .body(ex.getMessage());
     }
+
+    // Manejar horarios que se cruzan con otro horario existente
+    @ExceptionHandler(HorarioNoDisponibleException.class)
+    public ResponseEntity<String> manejarHorarioSolapado(HorarioNoDisponibleException ex) {
+        // Devolver código 409 indicando conflicto con un recurso existente
+        return ResponseEntity
+                .status(HttpStatus.CONFLICT)
+                .body(ex.getMessage());
+    }
+
+    // Manejar horarios con horas inválidas
+    @ExceptionHandler(HoraHorarioInvalidaException.class)
+    public ResponseEntity<String> manejarHoraHorarioInvalida(HoraHorarioInvalidaException ex) {
+
+        // Devolver código 400 porque los datos enviados son inválidos
+        return ResponseEntity
+                .status(HttpStatus.BAD_REQUEST)
+                .body(ex.getMessage());
+    }
 }
