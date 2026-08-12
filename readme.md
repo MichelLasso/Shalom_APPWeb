@@ -114,3 +114,116 @@ Los servicios que no existen generan una respuesta:
 Estado del módulo
 ```
 Módulo de Servicios: ✅ COMPLETADO
+
+## ⚙️ Módulo de Configuración
+
+El módulo de configuración permite administrar las reglas generales del salón de belleza. Debido a que el sistema está diseñado para manejar un único establecimiento, existe una sola configuración general que puede ser creada y posteriormente actualizada.
+
+### Funcionalidades
+
+- Crear la configuración inicial del salón.
+- Consultar la configuración actual.
+- Actualizar la configuración existente.
+- Establecer la duración adicional entre citas.
+- Definir la política de cancelación.
+- Validar los datos ingresados.
+- Manejar errores mediante excepciones y respuestas HTTP.
+
+### Datos de configuración
+
+La entidad `Configuracion` contiene:
+
+| Campo | Descripción |
+|---|---|
+| `id` | Identificador único generado automáticamente. |
+| `duracionEntreCitas` | Tiempo adicional establecido entre citas, expresado en minutos. |
+| `politicaCancelacion` | Reglas establecidas por el salón para la cancelación de citas. |
+
+### Funcionamiento
+
+El sistema mantiene una única configuración general para el salón.
+
+Cuando se realiza una solicitud `PUT`:
+
+- Si no existe una configuración, se crea una nueva.
+- Si ya existe, se actualiza la configuración existente.
+- El identificador de la configuración se mantiene al realizar actualizaciones.
+
+### Endpoints
+
+**Obtener configuración**
+
+```http
+GET /configuracion
+```
+Permite consultar la configuración actual del salón.
+
+Si no existe una configuración, el sistema devuelve:
+```http
+404 Not Found
+```
+
+**Crear o actualizar configuración**
+```http
+PUT /configuracion
+```
+**Ejemplo de solicitud:**
+```http
+{
+    "duracionEntreCitas": 20,
+    "politicaCancelacion": "Las cancelaciones deben realizarse con mínimo 4 horas de anticipación."
+}
+```
+**Ejemplo de respuesta:**
+```http
+{
+    "id": 1,
+    "duracionEntreCitas": 20,
+    "politicaCancelacion": "Las cancelaciones deben realizarse con mínimo 4 horas de anticipación."
+}
+```
+### Validaciones
+
+El módulo implementa validaciones mediante Jakarta Validation:
+
+* duracionEntreCitas es obligatorio.
+* La duración no puede ser negativa.
+* La duración no puede superar los 120 minutos.
+* La política de cancelación es obligatoria.
+* No se permiten políticas vacías o compuestas únicamente por espacios.
+
+Las solicitudes que incumplen estas reglas generan una respuesta:
+```http
+400 Bad Request
+```
+### Manejo de errores
+
+Los errores son gestionados mediante el sistema global de excepciones del proyecto.
+
+Entre los casos contemplados se encuentran:
+
+* Configuración inexistente.
+* Datos obligatorios no enviados.
+* Duración entre citas inválida.
+* Política de cancelación vacía.
+
+| Tipo de error | Situación | Respuesta HTTP | Manejo |
+|---|---|---:|---|
+| Configuración no encontrada | No existe una configuración registrada | `404 Not Found` | Se lanza `RecursoNoEncontradoException` y el `GlobalExceptionHandler` devuelve el mensaje del error. |
+| Campo obligatorio vacío | `duracionEntreCitas` o `politicaCancelacion` no se envía | `400 Bad Request` | Se valida mediante `@NotNull` y `@NotBlank`. |
+| Duración negativa | Se ingresa un valor menor que `0` | `400 Bad Request` | Se valida mediante `@Min(0)`. |
+| Duración demasiado alta | Se ingresa una duración superior a `120` minutos | `400 Bad Request` | Se valida mediante `@Max(120)`. |
+| Política de cancelación vacía | Se envía una cadena vacía o solo espacios | `400 Bad Request` | Se valida mediante `@NotBlank`. |
+
+Los errores de validación son gestionados por el sistema global de excepciones, permitiendo devolver respuestas HTTP claras para que el cliente pueda identificar qué dato debe corregir.
+### Relación con otros módulos
+
+El valor duracionEntreCitas será utilizado posteriormente por el módulo de Citas para calcular los espacios disponibles entre una cita y otra.
+``
+Configuración ->
+Duración entre citas ->
+Disponibilidad de horarios ->
+Agendamiento de citas
+``
+
+Módulo de Configuración: ✅ COMPLETADO
