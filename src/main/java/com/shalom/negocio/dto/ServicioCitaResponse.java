@@ -13,4 +13,5 @@ public class ServicioCitaResponse {
     private String nombre;
     private BigDecimal precio;
     private Integer duracion;
+    private BigDecimal totalPagar;
 }

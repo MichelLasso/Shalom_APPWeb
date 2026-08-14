@@ -4,15 +4,23 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.stereotype.Repository;
 
 import com.shalom.negocio.entity.Cita;
 
-@Repository
-public interface CitaRepository extends JpaRepository<Cita, Integer>{
-    boolean existsByFechaCitaAndHoraInicioLessThanAndHoraFinGreaterThan(
-        LocalDate fechaCita,
-        LocalTime horaFin,
-        LocalTime horaInicio
-    );
+public interface CitaRepository extends JpaRepository<Cita, Integer> {
+
+        // Verificar si existe una cita que se cruce con el horario solicitado
+        boolean existsByFechaCitaAndHoraInicioLessThanAndHoraFinGreaterThan(
+                LocalDate fechaCita,
+                LocalTime horaFin,
+                LocalTime horaInicio
+        );
+
+        // Verificar solapamiento al actualizar, excluyendo la cita actual
+        boolean existsByFechaCitaAndHoraInicioLessThanAndHoraFinGreaterThanAndIdNot(
+                LocalDate fechaCita,
+                LocalTime horaFin,
+                LocalTime horaInicio,
+                Integer id
+        );
 }

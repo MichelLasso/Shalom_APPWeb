@@ -87,4 +87,48 @@ public class GlobalExceptionHandler {
         // Devolver código 409 porque existe un conflicto con otro período
         return ResponseEntity.status(HttpStatus.CONFLICT).body(ex.getMessage());
     }
+
+    // Manejar citas en días de descanso
+    @ExceptionHandler(CitaEnDiaDescansoException.class)
+    public ResponseEntity<String> manejarCitaEnDiaDescanso(
+            CitaEnDiaDescansoException ex) {
+
+        // Devolver código 409 porque el día no está disponible
+        return ResponseEntity
+                .status(HttpStatus.CONFLICT)
+                .body(ex.getMessage());
+    }
+
+    // Manejar citas fuera del horario laboral
+    @ExceptionHandler(CitaFueraHorarioException.class)
+    public ResponseEntity<String> manejarCitaFueraHorario(
+            CitaFueraHorarioException ex) {
+
+        // Devolver código 400 porque el horario solicitado no es válido
+        return ResponseEntity
+                .status(HttpStatus.BAD_REQUEST)
+                .body(ex.getMessage());
+    }
+
+    // Manejar horarios de citas ocupados
+    @ExceptionHandler(HorarioCitaNoDisponibleException.class)
+    public ResponseEntity<String> manejarHorarioCitaNoDisponible(
+            HorarioCitaNoDisponibleException ex) {
+
+        // Devolver código 409 porque existe otra cita en ese horario
+        return ResponseEntity
+                .status(HttpStatus.CONFLICT)
+                .body(ex.getMessage());
+    }
+
+    // Manejar servicios que no están disponibles
+    @ExceptionHandler(ServicioNoDisponibleException.class)
+    public ResponseEntity<String> manejarServicioNoDisponible(
+            ServicioNoDisponibleException ex) {
+
+        // Devolver código 409 porque el servicio no puede ser reservado
+        return ResponseEntity
+                .status(HttpStatus.CONFLICT)
+                .body(ex.getMessage());
+    }
 }

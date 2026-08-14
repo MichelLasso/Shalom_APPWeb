@@ -5,5 +5,6 @@ public enum EstadoCita {
     ACEPTADA,
     RECHAZADA,
     CANCELADA,
+    NO_ASISTIO,
     FINALIZADA
 }
