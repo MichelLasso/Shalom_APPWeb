@@ -1,5 +1,7 @@
 package com.shalom.negocio.controller;
 
+import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.List;
 
 import org.springframework.http.ResponseEntity;
@@ -40,5 +42,48 @@ public class CitaController {
     public ResponseEntity<CitaResponse> obtenerPorId(@PathVariable Integer id) {
 
         return ResponseEntity.ok(citaService.obtenerPorId(id));
+    }
+
+    // Aceptar una cita
+    @PatchMapping("/{id}/aceptar")
+    public ResponseEntity<CitaResponse> aceptar(@PathVariable Integer id) {
+
+        return ResponseEntity.ok(citaService.aceptar(id));
+    }
+
+    // Rechazar una cita
+    @PatchMapping("/{id}/rechazar")
+    public ResponseEntity<CitaResponse> rechazar(@PathVariable Integer id) {
+
+        return ResponseEntity.ok(citaService.rechazar(id));
+    }
+
+    // Cancelar una cita
+    @PatchMapping("/{id}/cancelar")
+    public ResponseEntity<CitaResponse> cancelar(@PathVariable Integer id) {
+
+        return ResponseEntity.ok(citaService.cancelar(id));
+    }
+    // Marcar una cita como no asistida
+    @PatchMapping("/{id}/no-asistio")
+    public ResponseEntity<CitaResponse> marcarNoAsistio(@PathVariable Integer id) {
+
+        return ResponseEntity.ok(citaService.marcarNoAsistio(id));
+    }
+
+    // Reprogramar una cita
+    @PatchMapping("/{id}/reprogramar")
+    public ResponseEntity<CitaResponse> reprogramar(
+            @PathVariable Integer id,
+            @RequestParam LocalDate nuevaFecha,
+            @RequestParam LocalTime nuevaHoraInicio) {
+
+        return ResponseEntity.ok(
+                citaService.reprogramar(
+                        id,
+                        nuevaFecha,
+                        nuevaHoraInicio
+                )
+        );
     }
 }

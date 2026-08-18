@@ -547,3 +547,495 @@ Se realizaron 13 pruebas funcionales, todas con resultado correcto:
 ### ✅ Estado del módulo
 
 *Módulo de Días de Descanso — COMPLETADO 🎉*
+
+## 📅 Módulo Cita
+
+### Descripción
+
+El módulo **Cita** administra el proceso de agendamiento de citas del sistema SHALOM. Permite crear, consultar, aceptar, rechazar, cancelar, marcar como no asistida y reprogramar citas.
+
+El módulo también se encarga de validar automáticamente:
+
+* Disponibilidad de los servicios seleccionados.
+* Duración total de la cita.
+* Hora de finalización.
+* Horario laboral del negocio.
+* Días de descanso configurados.
+* Tiempo adicional entre citas.
+* Solapamiento con otras citas.
+* Estado actual de la cita antes de ejecutar determinadas operaciones.
+
+
+### Funcionalidades
+
+El módulo permite:
+
+* Crear una nueva cita asociada a un usuario.
+* Consultar todas las citas.
+* Consultar una cita por su ID.
+* Aceptar una solicitud de cita.
+* Rechazar una solicitud de cita.
+* Cancelar una cita.
+* Marcar una cita como `NO_ASISTIO`.
+* Reprogramar una cita.
+* Calcular automáticamente la duración y hora de finalización.
+* Calcular el valor total de los servicios.
+* Validar disponibilidad del horario solicitado.
+* Mantener el detalle de los servicios asociados a cada cita.
+
+
+### Estados de la cita
+
+Las citas manejan diferentes estados mediante el enum `EstadoCita`.
+
+#### Flujo principal
+
+```text
+                    ┌─────────────┐
+                    │  PENDIENTE  │
+                    └──────┬──────┘
+                           │
+              ┌────────────┼────────────┐
+              ↓            ↓            ↓
+         ACEPTADA      RECHAZADA    REPROGRAMAR
+              │                         │
+         ┌────┴────┐                    ↓
+         ↓         ↓               PENDIENTE
+    CANCELADA  NO_ASISTIO
+```
+
+#### Reglas de transición
+
+| Estado actual | Operación permitida                   |
+| ------------- | ------------------------------------- |
+| `PENDIENTE`   | Aceptar                               |
+| `PENDIENTE`   | Rechazar                              |
+| `PENDIENTE`   | Cancelar                              |
+| `PENDIENTE`   | Reprogramar                           |
+| `ACEPTADA`    | Cancelar                              |
+| `ACEPTADA`    | Reprogramar                           |
+| `ACEPTADA`    | Marcar como `NO_ASISTIO`              |
+| `RECHAZADA`   | Ninguna de las operaciones anteriores |
+| `CANCELADA`   | Ninguna de las operaciones anteriores |
+| `NO_ASISTIO`  | Ninguna de las operaciones anteriores |
+
+Cuando una cita es reprogramada correctamente, su estado vuelve a `PENDIENTE`, ya que la nueva fecha y hora deben ser aprobadas nuevamente.
+
+
+###  Reglas de negocio
+
+### 1. Usuario existente
+
+Al crear una cita se verifica que el usuario exista.
+
+Si el usuario no existe, se genera:
+
+```text
+RecursoNoEncontradoException
+```
+
+Respuesta:
+
+```text
+404 NOT FOUND
+```
+
+
+### 2. Servicios disponibles
+
+Cada servicio seleccionado se consulta antes de crear la cita.
+
+Si el servicio no existe:
+
+```text
+RecursoNoEncontradoException
+```
+
+Si existe pero está inactivo:
+
+```text
+ServicioNoDisponibleException
+```
+
+La operación devuelve:
+
+```text
+409 CONFLICT
+```
+
+---
+
+### 3. Duración de la cita
+
+La duración total se calcula sumando la duración de todos los servicios seleccionados.
+
+Ejemplo:
+
+```text
+Servicio 1 → 30 minutos
+Servicio 2 → 45 minutos
+Servicio 3 → 20 minutos
+-------------------------
+Total      → 95 minutos
+```
+
+La hora de finalización se calcula automáticamente:
+
+```text
+horaFin = horaInicio + duraciónTotal
+```
+
+El cliente no necesita enviar la hora de finalización.
+
+
+### 4. Horario laboral
+
+La cita debe encontrarse completamente dentro del horario laboral configurado para el día correspondiente.
+
+Si la cita comienza o termina fuera del horario permitido:
+
+```text
+CitaFueraHorarioException
+```
+
+Respuesta:
+
+```text
+400 BAD REQUEST
+```
+
+### 5. Días de descanso
+
+Antes de crear o reprogramar una cita se verifica que la fecha no corresponda a un período de descanso registrado.
+
+Si corresponde a un día de descanso:
+
+```text
+CitaEnDiaDescansoException
+```
+
+Respuesta:
+
+```text
+409 CONFLICT
+```
+
+### 6. Tiempo entre citas
+
+El sistema obtiene desde `Configuracion` el valor de `duracionEntreCitas`.
+
+Este tiempo se agrega después de la hora de finalización de la cita para evitar que dos citas queden demasiado próximas.
+
+Ejemplo:
+
+```text
+Cita:
+14:00 → 15:00
+
+Tiempo entre citas:
+15 minutos
+
+Espacio ocupado:
+14:00 → 15:15
+```
+
+### 7. Solapamiento de citas
+
+El sistema verifica que la nueva cita no se cruce con otra cita existente.
+
+Si existe un conflicto:
+
+```text
+HorarioCitaNoDisponibleException
+```
+
+Respuesta:
+
+```text
+409 CONFLICT
+```
+
+Para una reprogramación se excluye la propia cita mediante la consulta:
+
+```text
+existsByFechaCitaAndHoraInicioLessThanAndHoraFinGreaterThanAndIdNot
+```
+
+Esto evita que una cita se considere a sí misma como un conflicto.
+
+### 8. Reprogramación
+
+Solo se pueden reprogramar citas en estado:
+
+```text
+PENDIENTE
+ACEPTADA
+```
+
+La nueva fecha:
+
+* No puede ser anterior a la fecha actual.
+* No puede corresponder a un día de descanso.
+* Debe estar dentro del horario laboral.
+* No puede solaparse con otra cita.
+
+Después de una reprogramación exitosa:
+
+```text
+ACEPTADA → PENDIENTE
+```
+
+o:
+
+```text
+PENDIENTE → PENDIENTE
+```
+
+Esto permite que la nueva solicitud sea aprobada nuevamente.
+
+---
+
+### ⚠️ Manejo de errores
+
+El módulo utiliza excepciones personalizadas y `GlobalExceptionHandler` para convertir los errores de negocio en respuestas HTTP apropiadas.
+
+### Tabla de errores
+
+| Excepción                          | Situación                                                        |                HTTP |
+| ---------------------------------- | ---------------------------------------------------------------- | ------------------: |
+| `RecursoNoEncontradoException`     | Usuario, cita, servicio o configuración inexistente              |   **404 NOT FOUND** |
+| `EstadoCitaInvalidoException`      | La operación no está permitida según el estado actual de la cita |    **409 CONFLICT** |
+| `FechaCitaInvalidaException`       | La nueva fecha de reprogramación es anterior a la fecha actual   | **400 BAD REQUEST** |
+| `CitaEnDiaDescansoException`       | La cita se intenta agendar/reprogramar en un día de descanso     |    **409 CONFLICT** |
+| `CitaFueraHorarioException`        | La cita está fuera del horario laboral                           | **400 BAD REQUEST** |
+| `HorarioCitaNoDisponibleException` | Existe otra cita que ocupa el horario solicitado                 |    **409 CONFLICT** |
+| `ServicioNoDisponibleException`    | El servicio seleccionado está inactivo                           |    **409 CONFLICT** |
+| `MethodArgumentNotValidException`  | Los datos enviados no cumplen las validaciones del DTO           | **400 BAD REQUEST** |
+
+#### Ejemplo de error 404
+
+```text
+GET /cita/999
+```
+
+Si la cita no existe:
+
+```text
+HTTP 404 NOT FOUND
+
+La cita con ID 999 no existe
+```
+
+#### Ejemplo de error 409
+
+Si se intenta marcar como `NO_ASISTIO` una cita que todavía está pendiente:
+
+```text
+PATCH /cita/1/no-asistio
+```
+
+Respuesta:
+
+```text
+HTTP 409 CONFLICT
+
+Solo se pueden marcar como no asistidas las citas aceptadas
+```
+
+#### Ejemplo de error 400
+
+Si se intenta reprogramar una cita para una fecha anterior a la actual:
+
+```text
+PATCH /cita/1/reprogramar
+```
+
+Respuesta:
+
+```text
+HTTP 400 BAD REQUEST
+
+La nueva fecha no puede ser anterior a la fecha actual
+```
+
+---
+
+### Endpoints
+
+| Método  | Endpoint                 | Descripción                               | Respuesta |
+| ------- | ------------------------ | ----------------------------------------- | --------- |
+| `POST`  | `/cita/{usuarioId}`      | Crear una nueva cita                      | `200 OK`  |
+| `GET`   | `/cita`                  | Obtener todas las citas                   | `200 OK`  |
+| `GET`   | `/cita/{id}`             | Obtener una cita por ID                   | `200 OK`  |
+| `PATCH` | `/cita/{id}/aceptar`     | Aceptar una cita pendiente                | `200 OK`  |
+| `PATCH` | `/cita/{id}/rechazar`    | Rechazar una cita pendiente               | `200 OK`  |
+| `PATCH` | `/cita/{id}/cancelar`    | Cancelar una cita pendiente o aceptada    | `200 OK`  |
+| `PATCH` | `/cita/{id}/no-asistio`  | Marcar una cita aceptada como no asistida | `200 OK`  |
+| `PATCH` | `/cita/{id}/reprogramar` | Cambiar fecha y hora de una cita          | `200 OK`  |
+
+
+### Detalle de endpoints
+
+### Crear cita
+
+```http
+POST /cita/{usuarioId}
+```
+
+Recibe un `CitaRequest` en el cuerpo de la petición.
+
+```json
+{
+  "fechaCita": "2026-08-20",
+  "horaInicio": "14:00",
+  "serviciosIds": [1, 2],
+  "observaciones": "Preferiblemente atención en la tarde"
+}
+```
+
+El sistema calcula automáticamente:
+
+* Hora de finalización.
+* Duración total.
+* Valor total.
+* Estado inicial.
+* Estado de pago inicial.
+
+Estado inicial:
+
+```text
+EstadoCita → PENDIENTE
+EstadoPago → PENDIENTE
+```
+
+### Obtener todas las citas
+
+```http
+GET /cita
+```
+
+Devuelve la lista de citas registradas junto con sus servicios asociados.
+
+### Obtener una cita
+
+```http
+GET /cita/{id}
+```
+
+Devuelve la información de una cita específica.
+
+
+### Aceptar cita
+
+```http
+PATCH /cita/{id}/aceptar
+```
+
+Solo permite aceptar citas en estado:
+
+```text
+PENDIENTE
+```
+
+Nuevo estado:
+
+```text
+ACEPTADA
+```
+
+### Rechazar cita
+
+```http
+PATCH /cita/{id}/rechazar
+```
+
+Solo permite rechazar citas en estado:
+
+```text
+PENDIENTE
+```
+
+Nuevo estado:
+
+```text
+RECHAZADA
+```
+
+### Cancelar cita
+
+```http
+PATCH /cita/{id}/cancelar
+```
+
+Se permite cancelar citas en estado:
+
+```text
+PENDIENTE
+ACEPTADA
+```
+
+Nuevo estado:
+
+```text
+CANCELADA
+```
+
+### Marcar como no asistida
+
+```http
+PATCH /cita/{id}/no-asistio
+```
+
+Solo permite marcar como no asistida una cita:
+
+```text
+ACEPTADA
+```
+
+Nuevo estado:
+
+```text
+NO_ASISTIO
+```
+
+### Reprogramar cita
+
+```http
+PATCH /cita/{id}/reprogramar?nuevaFecha=2026-08-25&nuevaHoraInicio=15:00
+```
+
+Parámetros:
+
+| Parámetro         | Tipo        | Descripción              |
+| ----------------- | ----------- | ------------------------ |
+| `id`              | `Integer`   | Identificador de la cita |
+| `nuevaFecha`      | `LocalDate` | Nueva fecha de la cita   |
+| `nuevaHoraInicio` | `LocalTime` | Nueva hora de inicio     |
+
+La hora de finalización se calcula nuevamente utilizando la duración de los servicios asociados.
+
+Después de reprogramar correctamente, la cita vuelve a:
+
+```text
+PENDIENTE
+```
+### Pruebas realizadas
+
+Se verificaron las principales operaciones y reglas de negocio del módulo:
+
+* Creación de citas.
+* Consulta de citas.
+* Aceptación de citas.
+* Rechazo de citas.
+* Cancelación de citas.
+* Marcación de citas como `NO_ASISTIO`.
+* Reprogramación.
+* Validación de días de descanso.
+* Validación de horario laboral.
+* Validación de solapamiento.
+* Validación de servicios no disponibles.
+* Validación de estados permitidos.
+* Validación de fechas de reprogramación.
+* Manejo de errores mediante `GlobalExceptionHandler`.
+
+El flujo de `NO_ASISTIO` fue probado correctamente, incluyendo la validación de que solamente una cita en estado `ACEPTADA` puede pasar a `NO_ASISTIO`.

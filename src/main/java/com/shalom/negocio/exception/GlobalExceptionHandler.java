@@ -131,4 +131,27 @@ public class GlobalExceptionHandler {
                 .status(HttpStatus.CONFLICT)
                 .body(ex.getMessage());
     }
+
+    // Manejar operaciones no permitidas según el estado de la cita
+    @ExceptionHandler(EstadoCitaInvalidoException.class)
+    public ResponseEntity<String> manejarEstadoCitaInvalido(
+            EstadoCitaInvalidoException ex) {
+
+        // Devolver código 409 porque el estado actual
+        // de la cita entra en conflicto con la operación solicitada
+        return ResponseEntity
+                .status(HttpStatus.CONFLICT)
+                .body(ex.getMessage());
+    }
+
+    // Manejar fechas de citas inválidas
+    @ExceptionHandler(FechaCitaInvalidaException.class)
+    public ResponseEntity<String> manejarFechaCitaInvalida(
+            FechaCitaInvalidaException ex) {
+
+        // Devolver código 400 porque la fecha enviada no es válida
+        return ResponseEntity
+                .status(HttpStatus.BAD_REQUEST)
+                .body(ex.getMessage());
+    }
 }
